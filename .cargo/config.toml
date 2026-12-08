@@ -1,0 +1,4 @@
+[target.arm-unknown-linux-musleabihf]
+# Linker/CC are supplied by build.sh via environment so the repo is portable.
+# arm1176jzf-s implies ARMv6 + VFPv2, so no extra target-feature is needed.
+rustflags = ["-C", "target-cpu=arm1176jzf-s"]

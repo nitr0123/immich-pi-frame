@@ -1,0 +1,54 @@
+# /etc/conf.d/immich-pi-frame  (Alpine OpenRC)
+# Values are exported so supervise-daemon passes them to the binary.
+
+# HTTPS: build with `./build.sh --features https`, then use an https:// URL.
+# For a self-signed / private-CA server: export IMMICH_CA_FILE=/path/to/ca.pem
+export IMMICH_URL="http://192.168.1.10:2283"
+export IMMICH_API_KEY="paste-key-here"
+# export IMMICH_USERS="me,partner"
+
+export FRAME_INTERVAL=60
+export FRAME_FADE=0
+export FRAME_OFF=22:00
+export FRAME_ON=08:00
+
+# Leave unset to auto-detect the panel mode; override if needed:
+# export FRAME_SIZE=1024x600
+
+export FRAME_VIDEO=1
+export FRAME_GST=gst-launch-1.0
+export FRAME_CLIP_TMP=/dev/shm/immich-clip.mp4
+export FRAME_REFRESH=21600
+
+# ---- Kiosk/Frame-style sources & filters ----
+# FRAME_SOURCE: favorites | memories | all
+export FRAME_SOURCE=favorites
+# export FRAME_ALBUMS="ALBUM_ID_1,ALBUM_ID_2"
+# export FRAME_PEOPLE="PERSON_ID_1,PERSON_ID_2"
+export FRAME_FAVORITES_ONLY=1
+
+# ---- Layout / fit ----
+# FRAME_LAYOUT: single | splitview | portrait | landscape
+export FRAME_LAYOUT=splitview
+# FRAME_IMAGE_FIT: contain | cover
+export FRAME_IMAGE_FIT=contain
+export FRAME_BACKGROUND_BLUR=1
+
+# ---- Metadata overlay (date / location / people) ----
+export FRAME_METADATA=1
+
+# ---- Weather overlay (Open-Meteo; needs lat/lon) ----
+export FRAME_WEATHER=1
+# export WEATHER_LAT=52.52
+# export WEATHER_LON=13.40
+
+# ---- Live Photo / video rotation ----
+# FRAME_VIDEO_FLIP: automatic | clockwise | counterclockwise | rotate-180 | none
+export FRAME_VIDEO_FLIP=automatic
+
+# ---- Touchscreen (USB HID) ----
+export FRAME_TOUCH=1
+# export FRAME_TOUCH_SWAP_XY=0
+# export FRAME_TOUCH_INVERT_X=0
+# export FRAME_TOUCH_INVERT_Y=0
+# export FRAME_TOUCH_DEVICE=/dev/input/event2

@@ -1,0 +1,13 @@
+# Add to /boot/firmware/config.txt (Raspberry Pi OS Bookworm+)
+# or /boot/config.txt on older images / Alpine's usercfg.txt.
+
+# KMS/DRM driver with a reduced contiguous-memory pool (512 MB board).
+dtoverlay=vc4-kms-v3d,cma-128
+disable_splash=1
+disable-bt
+
+# Optional: force a fixed HDMI mode (e.g. a 7" 1024x600 or 800x480 panel).
+# Match this to your panel; otherwise the connector's preferred mode is used.
+# hdmi_group=2
+# hdmi_mode=87
+# hdmi_cvt=1024 600 60 6

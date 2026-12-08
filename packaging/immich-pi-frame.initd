@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+# Alpine OpenRC service. Install to /etc/init.d/immich-pi-frame (chmod +x),
+# put config in /etc/conf.d/immich-pi-frame, then:
+#   rc-update add immich-pi-frame default && rc-service immich-pi-frame start
+
+supervisor=supervise-daemon
+name="immich-pi-frame"
+description="Immich photo frame (KMS/DRM, browserless)"
+
+command="${FRAME_BIN:-/usr/local/bin/immich-pi-frame}"
+pidfile="/run/immich-pi-frame.pid"
+output_log="${FRAME_LOG:-/var/log/immich-pi-frame.log}"
+error_log="${FRAME_LOG:-/var/log/immich-pi-frame.log}"
+respawn_delay="${FRAME_RESPAWN_DELAY:-10}"
+
+depend() {
+    need localmount
+    after networking
+    use dns
+}

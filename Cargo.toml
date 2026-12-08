@@ -1,0 +1,38 @@
+[package]
+name = "immich-pi-frame"
+version = "0.1.0"
+edition = "2021"
+description = "Browserless Immich photo frame for Raspberry Pi Zero W (ARMv6, KMS/DRM)"
+license = "MIT"
+
+[features]
+default = []
+# Pure-Rust TLS (rustls + RustCrypto provider, no ring/aws-lc) so HTTPS works on
+# the Zero W's ARMv6 core. Build with `./build.sh --features https`.
+https = [
+    "dep:rustls",
+    "dep:rustls-rustcrypto",
+    "dep:rustls-pki-types",
+    "dep:rustls-pemfile",
+    "dep:webpki-roots",
+]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zune-jpeg = "0.4"
+image-webp = "0.2"
+libc = "0.2"
+
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "logging"], optional = true }
+rustls-rustcrypto = { version = "0.1.0-pre.0", optional = true }
+rustls-pki-types = { version = "1", optional = true }
+rustls-pemfile = { version = "2", optional = true }
+webpki-roots = { version = "1", optional = true }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

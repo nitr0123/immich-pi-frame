@@ -1,0 +1,15 @@
+[Unit]
+Description=Immich photo frame (KMS/DRM, browserless)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/immich-pi-frame.env
+ExecStart=/usr/local/bin/immich-pi-frame
+Restart=always
+RestartSec=10
+# KMS/DRM master needs root (or a user in the video group with seat access).
+User=root
+
+[Install]
+WantedBy=multi-user.target
