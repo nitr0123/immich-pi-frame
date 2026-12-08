@@ -394,7 +394,13 @@ impl KmsDisplay {
         let (connector_id, encoder_id, modes) =
             chosen.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no connected display"))?;
 
-        let mode = pick_mode(&modes, preferred).ok_or_else(|| {
+        let edid = edid_preferred_timing();
+        match edid {
+            Some((ew, eh)) => eprintln!("EDID preferred: {ew}x{eh}"),
+            None => eprintln!("EDID: none (using connector preferred)"),
+        }
+        let prefer = preferred.or(edid);
+        let mode = pick_mode(&modes, prefer).ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotFound, "connector has no usable mode")
         })?;
 
@@ -1084,6 +1090,83 @@ fn discover_overlay_plane(fd: i32, crtc_id: u32, crtcs: &[u32]) -> Option<GpuFad
             })
         }
         _ => None,
+    }
+}
+
+const EDID_HEADER: [u8; 8] = [0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00];
+
+/// Preferred detailed timing (first DTD) from an EDID base block.
+fn parse_edid(b: &[u8]) -> Option<(u32, u32)> {
+    if b.len() < 128 || b[0..8] != EDID_HEADER {
+        return None;
+    }
+    for off in [54usize, 72, 90, 108] {
+        if off + 18 > b.len() {
+            break;
+        }
+        let d = &b[off..off + 18];
+        let clock = d[0] as u16 | ((d[1] as u16) << 8);
+        if clock == 0 {
+            continue; // monitor descriptor, not a timing
+        }
+        let hact = d[2] as u32 | (((d[4] & 0xF0) as u32) << 4);
+        let vact = d[5] as u32 | (((d[7] & 0xF0) as u32) << 4);
+        if hact > 0 && vact > 0 {
+            return Some((hact, vact));
+        }
+    }
+    None
+}
+
+/// Scan /sys/class/drm for a connected connector with a valid EDID and return
+/// its preferred resolution.
+fn edid_preferred_timing() -> Option<(u32, u32)> {
+    let dir = std::fs::read_dir("/sys/class/drm").ok()?;
+    for entry in dir.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !name.starts_with("card") || !name.contains('-') {
+            continue;
+        }
+        let base = entry.path();
+        let status = std::fs::read_to_string(base.join("status")).unwrap_or_default();
+        if status.trim() != "connected" {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(base.join("edid")) {
+            if let Some(t) = parse_edid(&bytes) {
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod edid_tests {
+    use super::*;
+
+    #[test]
+    fn parses_preferred_dtd() {
+        let mut e = vec![0u8; 128];
+        e[0..8].copy_from_slice(&EDID_HEADER);
+        let off = 54;
+        e[off + 1] = 0x01; // nonzero pixel clock
+        e[off + 2] = 0x80;
+        e[off + 4] = 0x70; // h 1920
+        e[off + 5] = 0x38;
+        e[off + 7] = 0x40; // v 1080
+        assert_eq!(parse_edid(&e), Some((1920, 1080)));
+    }
+
+    #[test]
+    fn rejects_bad_header() {
+        assert_eq!(parse_edid(&[0u8; 128]), None);
+    }
+
+    #[test]
+    fn rejects_short() {
+        assert_eq!(parse_edid(&[0u8; 10]), None);
     }
 }
 
